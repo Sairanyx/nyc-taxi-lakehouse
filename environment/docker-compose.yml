@@ -14,7 +14,7 @@ services:
   # MinIO: object storage
 
   minio:
-    image: quay.io/minio/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: minio
     command: server /data --console-address ":9001"
     ports:
@@ -34,7 +34,7 @@ services:
   # MinIO Init: creates the taxi bucket on first start up
 
   minio-init:
-    image: quay.io/minio/mc:latest
+    image: pgsty/mc:RELEASE.2026-12-16T00-00-00Z
     container_name: minio-init
     restart: on-failure
     depends_on:
@@ -62,7 +62,6 @@ services:
     volumes:
       - ../pipeline:/opt/pipeline
       - ../config:/opt/config
-      - ../data:/opt/data
       - ../environment/.env:/opt/environment/.env
 
   # Spark worker: executes the actual Spark tasks
@@ -80,7 +79,6 @@ services:
     volumes:
       - ../pipeline:/opt/pipeline
       - ../config:/opt/config
-      - ../data:/opt/data
       - ../environment/.env:/opt/environment/.env
 
   # FastAPI: analytics REST API (docs at http://localhost:8000/docs)
@@ -95,7 +93,6 @@ services:
     volumes:
       - ../api:/app/api
       - ../config:/app/config
-      - ../data:/app/data
     environment:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
@@ -119,7 +116,6 @@ services:
     volumes:
       - ../dashboard:/app/dashboard
       - ../config:/app/config
-      - ../data:/app/data
     environment:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}

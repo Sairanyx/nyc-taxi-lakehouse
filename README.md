@@ -1,197 +1,113 @@
-# nyc-taxi-lakehouse
+# NYC Taxi Lakehouse
 
-End-to-end big data pipeline built with Apache Spark and MinIO. Ingests NYC TLC 2025 Yellow Taxi trip data through a medallion architecture (raw → silver → gold), with a FastAPI layer exposing analytical endpoints and a Streamlit dashboard for live data exploration.
+![Python 3.11](https://img.shields.io/badge/python-3.11-F7B731)
+![Apache Spark 3.5.1](https://img.shields.io/badge/spark-3.5.1-F7B731)
+![Storage: MinIO](https://img.shields.io/badge/storage-MinIO-F7B731)
+![Built at Turku AMK, 2026](https://img.shields.io/badge/built%20at-Turku%20AMK%2C%202026-F7B731)
 
-> **DEAI - Big Data Engineering | Final Project | 2026**  
-> Authors: **Eduard Rednic** & **Zoi Theofilakou**
-
----
-
-## Overview
-
-This project implements a full data lakehouse pipeline using real-world NYC TLC 2025 Yellow Taxi data (~48 million trips). It demonstrates data ingestion, distributed processing with Apache Spark, layered storage in MinIO, and an analytical API backed by DuckDB. A taxi zone lookup table is joined during processing to map location IDs to human-readable borough and zone names.
-
----
+A data lakehouse for the 2025 NYC Yellow Taxi trips, about 48 million rows. Apache Spark cleans and aggregates the data through bronze, silver and gold layers in MinIO. DuckDB reads the gold layer for a FastAPI service and a Streamlit dashboard.
 
 ## Architecture
-```
-NYC TLC Website (2025 Yellow Taxi data)
-     │
-     ▼
-MinIO (raw/)              ← Original Parquet files, never modified
-     │
-     ▼
-Apache Spark              ← Clean, transform, aggregate
-     │
-     ├──▶ MinIO (silver/)  ← Cleaned, filtered and deduplicated data
-     │
-     └──▶ MinIO (gold/)    ← Aggregated analytics tables
-                │
-                ├──▶ DuckDB
-                │       │
-                │       ├──▶ FastAPI    ← Analytical REST API
-                │       └──▶ Streamlit  ← Interactive dashboard
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#F7B731','primaryTextColor':'#1a1a1a','primaryBorderColor':'#1a1a1a','lineColor':'#b8860b'}}}%%
+flowchart LR
+  TLC["NYC TLC<br/>Parquet files"] --> RAW["raw"]
+  RAW --> BRONZE["bronze"]
+  BRONZE --> SILVER["silver"]
+  SILVER --> GOLD["gold"]
+  GOLD --> DUCK["DuckDB"]
+  DUCK --> API["FastAPI"]
+  DUCK --> DASH["Streamlit"]
 ```
 
----
-
-## Tech Stack
-
-| Layer | Tool |
+| Layer | Contents |
 |---|---|
-| Object storage | MinIO (S3-compatible) |
-| Data processing | Apache Spark (PySpark) |
-| Data format | Parquet |
-| Query engine | DuckDB |
-| API server | FastAPI + Uvicorn |
-| Dashboard | Streamlit |
-| Orchestration | Docker Compose |
+| `raw` | Original TLC Parquet files and the taxi zone lookup, never modified |
+| `bronze` | All months combined into one dataset |
+| `silver` | Renamed columns, trip duration added, invalid trips, outliers and duplicates removed |
+| `gold` | Six aggregated tables, one for each API endpoint |
 
----
+Silver keeps trips that last from 1 minute to under 2 hours and cover less than 30 miles.
 
-## Data Lake Structure
-```
-taxi/
-├── raw/                        # Original downloaded data that is never modified
-│   ├── yellow_tripdata_2025-01.parquet
-│   ├── ...
-│   └── taxi_zone_lookup.csv
-├── silver/                     # Cleaned, typed and deduplicated data
-│   └── clean_trips/
-└── gold/                       # Aggregated tables ready for analysis
-    ├── hourly_demand/
-    ├── demand_by_borough/
-    ├── popular_routes/
-    ├── avg_duration/
-    ├── avg_distance/
-    └── avg_passengers/
-```
+## Getting started
 
----
+You need Docker with Docker Compose, and Python 3.11 for the download script.
 
-## API Endpoints
+**1. Clone and configure**
 
-Full documentation available at `http://localhost:8000/docs` once the stack is running.
-
-| Endpoint | Description |
-|---|---|
-| `GET /hourly-demand` | Total rides per hour of the day (0-23) |
-| `GET /demand-by-borough` | Total rides grouped by NYC borough |
-| `GET /popular-routes` | Top 20 most travelled borough-to-borough routes |
-| `GET /avg-duration` | Average trip duration in minutes per month |
-| `GET /avg-distance` | Average trip distance in miles per month |
-| `GET /avg-passengers` | Average passenger count per trip per month |
-
----
-
-## Dashboard
-
-The Streamlit dashboard is available at `http://localhost:8501` and shows interactive charts built directly on top of the gold layer — monthly averages, hourly demand, borough breakdown, and popular routes.
-
----
-
-## Analysis Questions
-
-1. What are the busiest hours of the day for NYC taxi rides?
-2. Which NYC borough has the highest ride demand?
-3. What are the most popular pickup-to-dropoff borough routes?
-4. How does average trip duration change across the year?
-5. How does average trip distance change across the year?
-6. How does average passenger count change across the year?
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Docker + Docker Compose
-
-### 1. Clone the repo
 ```bash
 git clone https://github.com/Sairanyx/nyc-taxi-lakehouse.git
 cd nyc-taxi-lakehouse
-```
-
-### 2. Create your .env file
-```bash
 cp environment/.env.example environment/.env
 ```
 
-### 3. Start the full stack
+Set your own MinIO username and password in `environment/.env`. The password needs at least 8 characters.
+
+**2. Start the services**
+
 ```bash
-cd environment
-docker compose up --build
+docker compose -f environment/docker-compose.yml up --build -d
 ```
 
-| Service | URL |
-|---|---|
-| MinIO console | http://localhost:9001 |
-| Spark UI | http://localhost:8080 |
-| FastAPI docs | http://localhost:8000/docs |
-| Streamlit dashboard | http://localhost:8501 |
+**3. Download the data and upload it to MinIO**
 
-### 4. Download and ingest the data
 ```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install boto3==1.34.69 requests==2.31.0 python-dotenv==1.0.1
 python pipeline/download/download.py
 ```
 
-### 5. Run the Spark pipeline
+**4. Run the pipeline**
+
 ```bash
-# Enter the Spark container
-docker exec -it spark-master bash
-
-# Bronze layer — raw → bronze
-python3 /opt/pipeline/bronze/ingest.py
-
-# Silver layer — bronze → silver (clean and transform)
-python3 /opt/pipeline/silver/clean_silver.py
-
-# Gold layer — silver → gold (aggregate)
-python3 /opt/pipeline/gold/build_gold.py
+docker exec spark-master python3 /opt/pipeline/bronze/ingest.py
+docker exec spark-master python3 /opt/pipeline/silver/clean_silver.py
+docker exec spark-master python3 /opt/pipeline/gold/build_gold.py
 ```
 
-The API and dashboard will automatically serve the gold layer data.
+**5. Check the results (optional)**
 
----
-
-## Project Structure
-```
-nyc-taxi-lakehouse/
-├── pipeline/
-│   ├── download/
-│   │   └── download.py          # Downloads data from TLC and uploads to MinIO
-│   ├── bronze/
-│   │   └── ingest.py            # Raw → bronze
-│   ├── silver/
-│   │   └── clean_silver.py      # Bronze → silver (cleaning)
-│   ├── gold/
-│   │   └── build_gold.py        # Silver → gold (aggregations)
-│   └── validation/
-│       ├── validate_bronze.py
-│       ├── validate_silver.py
-│       └── validate_gold.py
-├── api/
-│   └── main.py                  # FastAPI endpoints
-├── dashboard/
-│   └── app.py                   # Streamlit dashboard
-├── config/
-│   ├── settings.py              # Shared paths and credentials
-│   └── spark_config.py          # Spark session factory
-├── environment/
-│   ├── docker-compose.yml
-│   ├── Dockerfile.api
-│   ├── Dockerfile.dashboard
-│   └── Dockerfile.spark
-├── data/
-│   └── raw/                     # Local staging folder (gitignored)
-├── requirements.txt
-├── .gitignore
-└── README.md
+```bash
+docker exec spark-master python3 /opt/pipeline/validation/validate_pipeline.py
 ```
 
----
+There is also a validation script for each layer in `pipeline/validation/`.
 
-## License
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:8501 |
+| API docs | http://localhost:8000/docs |
+| MinIO console | http://localhost:9001 |
+| Spark UI | http://localhost:8080 |
 
-Project - DEAI Big Data Engineering, 2026, Turku AMK.
+## API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /hourly-demand` | Rides for each hour of the day |
+| `GET /demand-by-borough` | Rides for each pickup borough |
+| `GET /popular-routes` | Top 20 borough-to-borough routes |
+| `GET /avg-duration` | Average trip duration in minutes, by month |
+| `GET /avg-distance` | Average trip distance in miles, by month |
+| `GET /avg-passengers` | Average passenger count, by month |
+
+The dashboard charts the same six tables.
+
+## Project structure
+
+```
+api/           FastAPI service
+config/        Shared settings and Spark session
+dashboard/     Streamlit dashboard
+environment/   Docker Compose, Dockerfiles and .env.example
+pipeline/      Download, bronze, silver, gold and validation scripts
+```
+
+## Authors
+
+- **Eduard Rednic**, [@Sairanyx](https://github.com/Sairanyx)
+- **Zoi Theofilakou**, [@zoitheofilakou-ctrl](https://github.com/zoitheofilakou-ctrl)
+
+Final project for the DEAI Big Data Engineering course at Turku University of Applied Sciences (Turku AMK), 2026. Trip data comes from the [NYC Taxi and Limousine Commission](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).

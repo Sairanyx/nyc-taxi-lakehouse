@@ -43,14 +43,21 @@ def download_file(url, save_path):
         return True
 
     logger.info(f"[DOWNLOAD] {url}")
-    response = requests.get(url, stream=True)
+    response = requests.get(url, stream=True, timeout=60)
+
+    # Stops here on a 403/404 so an error page is never saved as data
+
+    response.raise_for_status()
 
     # Saves file in chunks to avoid loading it all into memory
+    # Uses a temporary name so an interrupted download is not skipped on the next run
 
     save_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(save_path, "wb") as f:
+    part_path = save_path.with_name(save_path.name + ".part")
+    with open(part_path, "wb") as f:
         for chunk in response.iter_content(chunk_size=8 * 1024 * 1024):
             f.write(chunk)
+    part_path.replace(save_path)
 
     logger.info(f"[SAVED] {save_path.name}")
     return True
