@@ -3,6 +3,7 @@
 ![Python 3.11](https://img.shields.io/badge/python-3.11-F7B731)
 ![Apache Spark 3.5.1](https://img.shields.io/badge/spark-3.5.1-F7B731)
 ![Storage: MinIO](https://img.shields.io/badge/storage-MinIO-F7B731)
+[![MIT license](https://img.shields.io/badge/license-MIT-F7B731)](LICENSE)
 ![Built at Turku AMK, 2026](https://img.shields.io/badge/built%20at-Turku%20AMK%2C%202026-F7B731)
 
 A data lakehouse for the 2025 NYC Yellow Taxi trips, 48.7 million rows. Apache Spark cleans and aggregates the data through bronze, silver and gold layers in MinIO. DuckDB reads the gold layer for a FastAPI service and a Streamlit dashboard.
@@ -113,3 +114,7 @@ pipeline/      Download, bronze, silver, gold and validation scripts
 - **Zoi Theofilakou**, [@zoitheofilakou-ctrl](https://github.com/zoitheofilakou-ctrl)
 
 Final project for the DEAI Big Data Engineering course at Turku University of Applied Sciences (Turku AMK), 2026. Trip data comes from the [NYC Taxi and Limousine Commission](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
+
+## License
+
+The code is under the [MIT license](LICENSE). The trip data belongs to its source and is not covered by it.
