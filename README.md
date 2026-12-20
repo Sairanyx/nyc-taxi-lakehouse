@@ -5,7 +5,9 @@
 ![Storage: MinIO](https://img.shields.io/badge/storage-MinIO-F7B731)
 ![Built at Turku AMK, 2026](https://img.shields.io/badge/built%20at-Turku%20AMK%2C%202026-F7B731)
 
-A data lakehouse for the 2025 NYC Yellow Taxi trips, about 48 million rows. Apache Spark cleans and aggregates the data through bronze, silver and gold layers in MinIO. DuckDB reads the gold layer for a FastAPI service and a Streamlit dashboard.
+A data lakehouse for the 2025 NYC Yellow Taxi trips, 48.7 million rows. Apache Spark cleans and aggregates the data through bronze, silver and gold layers in MinIO. DuckDB reads the gold layer for a FastAPI service and a Streamlit dashboard.
+
+![Streamlit dashboard with monthly averages and ride demand by hour for 2025](docs/dashboard.png)
 
 ## Architecture
 
