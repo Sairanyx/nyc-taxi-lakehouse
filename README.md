@@ -118,3 +118,7 @@ Final project for the DEAI Big Data Engineering course at Turku University of Ap
 ## License
 
 The code is under the [MIT license](LICENSE). The trip data belongs to its source and is not covered by it.
+
+---
+
+Part of my portfolio. More projects and my studies: [journey-to-ai-robotics](https://github.com/Sairanyx/journey-to-ai-robotics)
